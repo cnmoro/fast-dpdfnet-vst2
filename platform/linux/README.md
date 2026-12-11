@@ -8,7 +8,7 @@ Extract the tarball into a directory owned by your user. Keep its files together
 ./fastdpdfnet-mic pipewire
 ~~~
 
-Uses the PipeWire LV2 filter-chain and the session manager to connect the system's microphone. Requires PipeWire with the LV2 filter-chain backend, its command-line tools and a running session manager such as WirePlumber. To pin a physical source, use `wpctl status -n` or `pactl list short sources` and pass its node name as a second argument. The packaged LV2 bundle can also be loaded directly by an LV2 host.
+Uses the PipeWire native filter-chain and the session manager to connect the system's microphone. Requires PipeWire with the LADSPA filter-chain backend, its command-line tools and a running session manager such as WirePlumber. To pin a physical source, use `wpctl status -n` or `pactl list short sources` and pass its node name as a second argument. The packaged LV2 bundle can also be loaded directly by an LV2 host.
 
 ## Native PulseAudio
 
@@ -32,3 +32,4 @@ cd build/linux
 ~~~
 
 The distributed Linux binary is x86-64, built on Ubuntu 24.04. On older distributions or another CPU architecture, build locally with a compatible ONNX Runtime SDK. The algorithm adds about 33 ms at 48 kHz. Device, server and routing buffers add to the total.
+

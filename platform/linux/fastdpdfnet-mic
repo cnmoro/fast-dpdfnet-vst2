@@ -24,7 +24,7 @@ pipewire)
     fi
     sed "s/# INPUT_TARGET/target.object = \"$source_name\"/" "$dir/pipewire.conf" > "$temp/fastdpdfnet.conf"
     if [[ -z $source_name ]]; then cp "$dir/pipewire.conf" "$temp/fastdpdfnet.conf"; fi
-    LV2_PATH="$dir/lv2${LV2_PATH:+:$LV2_PATH}" pipewire -c "$temp/fastdpdfnet.conf" &
+    LADSPA_PATH="$dir/lv2/FastDPDFNet.lv2${LADSPA_PATH:+:$LADSPA_PATH}" pipewire -c "$temp/fastdpdfnet.conf" &
     pid=$!
     wait "$pid"
     ;;

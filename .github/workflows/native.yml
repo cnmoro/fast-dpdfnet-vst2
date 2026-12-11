@@ -21,7 +21,14 @@ jobs:
           lipo "$bundle/Contents/MacOS/FastDPDFNet" -verify_arch arm64 x86_64
           mkdir -p ~/Library/Audio/Plug-Ins/Components/
           cp -R "$bundle" ~/Library/Audio/Plug-Ins/Components/
-          killall -TERM AudioComponentRegistrar || true
+          touch ~/Library/Audio/Plug-Ins/Components
+          killall -9 AudioComponentRegistrar || true
+          for attempt in {1..12}; do
+            sleep 2
+            auval -a > "$RUNNER_TEMP/components.txt"
+            grep -i FastDPDFNet "$RUNNER_TEMP/components.txt" && break
+          done
+          plutil -lint "$bundle/Contents/Info.plist"
           auval -v aufx Fdpn Cnmr
           git clone https://github.com/suyash-singh101/fast-dpdfnet.git "$RUNNER_TEMP/ref"
           git -C "$RUNNER_TEMP/ref" checkout 87b4d587038bf1c64cc5473da5c1af39cd970329
@@ -51,4 +58,5 @@ jobs:
         with:
           name: linux-x64
           path: build/FastDPDFNet-Linux-x64.tar.gz
+
 
