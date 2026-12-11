@@ -1,0 +1,10 @@
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+<https://github.com/cnmoro/fast-dpdfnet-vst2#denoiser>
+    a lv2:Plugin ;
+    doap:name "FastDPDFNet" ;
+    lv2:binary <fastdpdfnet.so> ;
+    lv2:port [ a lv2:InputPort, lv2:AudioPort ; lv2:index 0 ; lv2:symbol "in" ; lv2:name "Input" ],
+             [ a lv2:OutputPort, lv2:AudioPort ; lv2:index 1 ; lv2:symbol "out" ; lv2:name "Output" ],
+             [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 2 ; lv2:symbol "latency" ; lv2:name "Latency" ;
+               lv2:designation lv2:latency ; lv2:portProperty lv2:reportsLatency, lv2:integer ] .

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.cnmoro.FastDPDFNet</string>
+<key>CFBundleName</key><string>FastDPDFNet</string>
+<key>CFBundleExecutable</key><string>FastDPDFNet</string>
+<key>CFBundlePackageType</key><string>BNDL</string>
+<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>AudioComponents</key><array><dict>
+<key>name</key><string>cnmoro: FastDPDFNet</string>
+<key>description</key><string>Microphone noise suppression</string>
+<key>type</key><string>aufx</string>
+<key>subtype</key><string>Fdpn</string>
+<key>manufacturer</key><string>Cnmr</string>
+<key>factoryFunction</key><string>FastDPDFNetFactory</string>
+<key>version</key><integer>65792</integer>
+<key>sandboxSafe</key><true/>
+</dict></array></dict></plist>

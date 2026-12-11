@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+dir=$(cd -- "$(dirname -- "$0")" && pwd)
+usage() { echo "Usage: $0 pipewire|pulseaudio [physical-source-name]" >&2; exit 2; }
+[[ $# -ge 1 && $# -le 2 ]] || usage
+backend=$1
+source_name=${2:-}
+# Accept the usual PipeWire/PulseAudio node.name, including USB and Bluetooth names.
+[[ $source_name =~ ^[a-zA-Z0-9._:-]*$ ]] || { echo "Invalid source name" >&2; exit 2; }
+case $source_name in fastdpdfnet*) echo "Select the physical input" >&2; exit 2;; esac
+
+case $backend in
+pipewire)
+    temp=$(mktemp -d)
+    pid=
+    cleanup_pw() {
+        if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+        rm -f -- "$temp/fastdpdfnet.conf"; rmdir -- "$temp"
+    }
+    trap cleanup_pw EXIT
+    trap 'exit 0' HUP INT TERM
+    if pw-cli info fastdpdfnet_mic 2>/dev/null | grep -q 'node.name'; then
+        echo "FastDPDFNet Mic is already running" >&2; exit 1
+    fi
+    sed "s/# INPUT_TARGET/target.object = \"$source_name\"/" "$dir/pipewire.conf" > "$temp/fastdpdfnet.conf"
+    if [[ -z $source_name ]]; then cp "$dir/pipewire.conf" "$temp/fastdpdfnet.conf"; fi
+    LV2_PATH="$dir/lv2${LV2_PATH:+:$LV2_PATH}" pipewire -c "$temp/fastdpdfnet.conf" &
+    pid=$!
+    wait "$pid"
+    ;;
+pulseaudio)
+    export LC_ALL=C
+    server=$(pactl info)
+    if grep -qi 'on PipeWire' <<<"$server"; then echo "Use the pipewire backend on this server" >&2; exit 1; fi
+    [[ -n $source_name ]] || source_name=$(pactl get-default-source)
+    sources=$(pactl list short sources)
+    awk -v name="$source_name" '$2==name {ok=1} END {exit !ok}' <<<"$sources" || { echo "Source not found: $source_name" >&2; exit 1; }
+    if grep -q 'fastdpdfnet_' <<<"$sources"; then echo "FastDPDFNet Mic is already running" >&2; exit 1; fi
+    ids=()
+    cleanup_pa() {
+        for ((i=${#ids[@]}-1; i>=0; i--)); do pactl unload-module "${ids[i]}" >/dev/null 2>&1 || true; done
+    }
+    trap cleanup_pa EXIT
+    trap 'exit 0' HUP INT TERM
+    load() { local id; id=$(pactl load-module "$@"); ids+=("$id"); }
+    load module-null-sink sink_name=fastdpdfnet_bus rate=48000 channels=1 channel_map=mono sink_properties=device.class=filter
+    load module-ladspa-sink sink_name=fastdpdfnet_filter master=fastdpdfnet_bus channels=1 rate=48000 label=fastdpdfnet "plugin='$dir/lv2/FastDPDFNet.lv2/fastdpdfnet.so'"
+    load module-loopback source="$source_name" sink=fastdpdfnet_filter latency_msec=20 source_dont_move=true sink_dont_move=true
+    load module-remap-source master=fastdpdfnet_bus.monitor source_name=fastdpdfnet_mic channels=1 channel_map=mono source_properties=device.description=FastDPDFNet_Mic
+    echo "FastDPDFNet Mic is ready. Press Ctrl-C to stop."
+    while pactl info >/dev/null 2>&1; do sleep 1; done
+    ;;
+*) usage ;;
+esac

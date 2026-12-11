@@ -1,7 +1,12 @@
 // Native streaming port of fast-dpdfnet streamer.py (Apache-2.0).
 #define ORT_API_MANUAL_INIT
 #include <onnxruntime_cxx_api.h>
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+#include <cstring>
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -14,6 +19,7 @@
 
 namespace fs = std::filesystem;
 constexpr double pi = 3.14159265358979323846;
+#ifdef _WIN32
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 static fs::path moduleDir() {
     wchar_t path[32768];
@@ -21,7 +27,24 @@ static fs::path moduleDir() {
     if (!n || n >= 32768) throw std::runtime_error("Plugin path unavailable");
     return fs::path(path).parent_path();
 }
+#else
+static fs::path moduleDir() {
+    static const int moduleAnchor=0;
+    Dl_info info{};
+    if (!dladdr(&moduleAnchor,&info) || !info.dli_fname)
+        throw std::runtime_error("Cannot locate plugin bundle");
+    return fs::canonical(info.dli_fname).parent_path();
+}
+#endif
+static fs::path modelPath() {
+#ifdef __APPLE__
+    return moduleDir().parent_path()/"Resources"/"dpdfnet_baseline_bt_fp32.onnx";
+#else
+    return moduleDir()/"dpdfnet_baseline_bt_fp32.onnx";
+#endif
+}
 struct RuntimeLibrary {
+#ifdef _WIN32
     HMODULE dll;
     RuntimeLibrary() {
         dll = LoadLibraryExW((moduleDir()/L"FastDPDFNetRuntime.dll").c_str(),nullptr,
@@ -33,6 +56,23 @@ struct RuntimeLibrary {
         Ort::InitApi(api);
     }
     ~RuntimeLibrary() { FreeLibrary(dll); }
+#else
+    void* library{};
+    RuntimeLibrary() {
+#ifdef __APPLE__
+        auto path=moduleDir().parent_path()/"Frameworks"/"libonnxruntime.1.22.0.dylib";
+#else
+        auto path=moduleDir()/"libonnxruntime.so.1.22.0";
+#endif
+        library=dlopen(path.c_str(),RTLD_NOW|RTLD_LOCAL);
+        if (!library) throw std::runtime_error(dlerror());
+        auto get=reinterpret_cast<decltype(&OrtGetApiBase)>(dlsym(library,"OrtGetApiBase"));
+        const auto* api=get ? get()->GetApi(ORT_API_VERSION) : nullptr;
+        if (!api) { dlclose(library); throw std::runtime_error("Incompatible ONNX Runtime"); }
+        Ort::InitApi(api);
+    }
+    ~RuntimeLibrary() { dlclose(library); }
+#endif
 };
 static std::shared_ptr<RuntimeLibrary> acquireRuntime() {
     static std::mutex mutex;
@@ -67,7 +107,7 @@ public:
         if (!forward || !inverse) throw std::bad_alloc();
         Ort::SessionOptions opts;
         opts.SetIntraOpNumThreads(1); opts.SetInterOpNumThreads(1);
-        session=Ort::Session(env,(moduleDir()/L"dpdfnet_baseline_bt_fp32.onnx").c_str(),opts);
+        session=Ort::Session(env,modelPath().c_str(),opts);
         std::vector<std::vector<int64_t>> shapes={{1,1,1,32},{1,2,1,96},{1,1,161,2},{1,1,2,32},{1,2,2,96},{1,1,256},{2,1,256},{2,1,256},{1,64,4,96},{1,2,161,2},{1,2,96,5,2},{1,4,161,2}};
         for(auto& shape:shapes) inputs.emplace_back(mem,inValues,shape);
         for(size_t i=2;i<shapes.size();++i) outputs.emplace_back(mem,outValues,shapes[i]);
@@ -117,4 +157,5 @@ public:
         }
     }
 };
+
 

@@ -1,5 +1,5 @@
-#include "denoiser.h"
-#include "resampler.h"
+#include "processor.h"
+
 #include <cstdint>
 #include <cstdio>
 
@@ -24,53 +24,7 @@ struct Effect {
     char future[56]{};
 };
 static_assert(sizeof(Effect)==192);
-class Plugin {
-public:
-    Effect effect;
-    std::shared_ptr<RuntimeLibrary> runtime=acquireRuntime();
-    Denoiser engine;
-    Resampler down,up;
-    std::vector<float> input,output;
-    size_t pos=0;
-    bool ready=false;
-    void configure(float rate) {
-        ready=false;
-        int hz=int(rate);
-        if(rate!=hz || hz<8000 || hz>192000 || hz%100) {effect.initialDelay=0; return;}
-        int n=hz/100;
-        input.assign(n,0); output.assign(n,0);
-        down.configure(n,160); up.configure(160,n);
-        effect.initialDelay=3*n+down.delay+int(std::lround(up.delay*double(n)/160));
-        reset(); ready=true;
-    }
-    void reset() {
-        pos=0; engine.reset(); down.reset(); up.reset();
-        std::fill(input.begin(),input.end(),0.f); std::fill(output.begin(),output.end(),0.f);
-    }
-    void render(float* in,float* out,int n,bool add) {
-        for(int i=0;i<n;++i) {
-            const float dry=in[i];
-            float sample=dry;
-            if(ready) {
-                input[pos]=dry;
-                sample=output[pos++];
-                if(pos==input.size()) {
-                    pos=0;
-                    float frame[160],clean[160];
-                    try {
-                        down.run(input.data(),frame);
-                        engine.run(frame,clean);
-                        up.run(clean,output.data());
-                    } catch (...) {
-                        ready=false;
-                        sample=dry;
-                    }
-                }
-            }
-            if(add) out[i]+=sample; else out[i]=sample;
-        }
-    }
-};
+struct Plugin : Processor { Effect effect; };
 static void process(Effect* e,float** in,float** out,int n,bool add) noexcept {
     auto& p=*static_cast<Plugin*>(e->object);
     // Preserve the microphone signal if inference fails.
@@ -82,7 +36,7 @@ static intptr_t dispatch(Effect* e,int op,int,intptr_t val,void* ptr,float opt) 
         switch(op) {
         case 1: delete &p; return 1; // effClose
         case 5: strcpy_s(static_cast<char*>(ptr),24,"Denoise"); return 1;
-        case 10: p.configure(opt); return 1;
+        case 10: p.configure(opt); e->initialDelay=p.latency; return 1;
         case 11: return 1; // Handles arbitrary host block sizes.
         case 12: if(val) p.reset(); return 1;
         case 35: return 1; // kPlugCategEffect
@@ -99,6 +53,7 @@ extern "C" __declspec(dllexport) Effect* VSTPluginMain(Dispatch) noexcept {
         auto p=std::make_unique<Plugin>();
         p->configure(44100);
         auto& e=p->effect;
+        e.initialDelay=p->latency;
         e.object=p.get(); e.dispatcher=dispatch;
         e.setParameter=[](Effect*,int,float){};
         e.getParameter=[](Effect*,int){return 0.f;};
@@ -107,4 +62,5 @@ extern "C" __declspec(dllexport) Effect* VSTPluginMain(Dispatch) noexcept {
         p.release(); return &e;
     } catch(const std::exception& ex) { OutputDebugStringA(ex.what()); return nullptr; }
 }
+
 

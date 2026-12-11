@@ -1,0 +1,4 @@
+*.sh text eol=lf
+fastdpdfnet-mic text eol=lf
+*.conf text eol=lf
+*.ttl text eol=lf

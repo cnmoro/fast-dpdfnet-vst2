@@ -1,0 +1,52 @@
+#pragma once
+#include "denoiser.h"
+#include "resampler.h"
+class Processor {
+public:
+    int latency=0;
+    std::shared_ptr<RuntimeLibrary> runtime=acquireRuntime();
+    Denoiser engine;
+    Resampler down,up;
+    std::vector<float> input,output;
+    size_t pos=0;
+    bool ready=false;
+    void configure(float rate) {
+        ready=false;
+        if (!(rate >= 8000 && rate <= 192000)) { latency=0; return; }
+        int hz=int(rate);
+        if(rate!=hz || hz<8000 || hz>192000 || hz%100) {latency=0; return;}
+        int n=hz/100;
+        input.assign(n,0); output.assign(n,0);
+        down.configure(n,160); up.configure(160,n);
+        latency=3*n+down.delay+int(std::lround(up.delay*double(n)/160));
+        reset(); ready=true;
+    }
+    void reset() {
+        pos=0; engine.reset(); down.reset(); up.reset();
+        std::fill(input.begin(),input.end(),0.f); std::fill(output.begin(),output.end(),0.f);
+    }
+    void render(const float* in,float* out,int n,bool add) {
+        for(int i=0;i<n;++i) {
+            const float dry=in[i];
+            float sample=dry;
+            if(ready) {
+                input[pos]=dry;
+                sample=output[pos++];
+                if(pos==input.size()) {
+                    pos=0;
+                    float frame[160],clean[160];
+                    try {
+                        down.run(input.data(),frame);
+                        engine.run(frame,clean);
+                        up.run(clean,output.data());
+                    } catch (...) {
+                        ready=false;
+                        sample=dry;
+                    }
+                }
+            }
+            if(add) out[i]+=sample; else out[i]=sample;
+        }
+    }
+};
+

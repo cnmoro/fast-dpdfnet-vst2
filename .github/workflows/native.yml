@@ -1,0 +1,53 @@
+name: Native audio plugins
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch SDKs
+        run: |
+          curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-osx-universal2-1.22.0.tgz -o "$RUNNER_TEMP/ort.tgz"
+          echo "cfa6f6584d87555ed9f6e7e8a000d3947554d589efe3723b8bfa358cd263d03c  $RUNNER_TEMP/ort.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ort.tgz" -C "$RUNNER_TEMP"
+          git clone --depth 1 --branch AudioUnitSDK-1.3.0 https://github.com/apple/AudioUnitSDK.git "$RUNNER_TEMP/ausdk"
+          test "$(git -C "$RUNNER_TEMP/ausdk" rev-parse HEAD)" = e789bc83ddc07cbf80e7bfaf84f1ade975287400
+      - name: Build and validate universal Audio Unit
+        run: |
+          AU_SDK="$RUNNER_TEMP/ausdk" ORT_SDK="$RUNNER_TEMP/onnxruntime-osx-universal2-1.22.0" bash platform/macos/build.sh build/FastDPDFNet-macOS
+          bundle=build/FastDPDFNet-macOS/FastDPDFNet.component
+          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/FastDPDFNet"
+          mkdir -p ~/Library/Audio/Plug-Ins/Components/
+          cp -R "$bundle" ~/Library/Audio/Plug-Ins/Components/
+          killall -TERM AudioComponentRegistrar || true
+          auval -v aufx Fdpn Cnmr
+          git clone https://github.com/suyash-singh101/fast-dpdfnet.git "$RUNNER_TEMP/ref"
+          git -C "$RUNNER_TEMP/ref" checkout 87b4d587038bf1c64cc5473da5c1af39cd970329
+          clang++ -std=c++17 tests/render_au.cpp -framework AudioToolbox -o "$RUNNER_TEMP/render"
+          python3 tests/check_render.py "$RUNNER_TEMP/ref/docs/audio" "$RUNNER_TEMP/render"
+          cd build && ditto -c -k --keepParent FastDPDFNet-macOS FastDPDFNet-macOS-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: build/FastDPDFNet-macOS-universal.zip
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Linux plugins
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lv2-dev ladspa-sdk lilv-utils
+          curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz -o "$RUNNER_TEMP/ort.tgz"
+          echo "8344d55f93d5bc5021ce342db50f62079daf39aaafb5d311a451846228be49b3  $RUNNER_TEMP/ort.tgz" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/ort.tgz" -C "$RUNNER_TEMP"
+          ORT_SDK="$RUNNER_TEMP/onnxruntime-linux-x64-1.22.0" bash platform/linux/build.sh build/FastDPDFNet-Linux
+          LV2_PATH="$PWD/build/FastDPDFNet-Linux/lv2" lv2info 'https://github.com/cnmoro/fast-dpdfnet-vst2#denoiser'
+          analyseplugin "$PWD/build/FastDPDFNet-Linux/lv2/FastDPDFNet.lv2/fastdpdfnet.so"
+          tar -C build -czf build/FastDPDFNet-Linux-x64.tar.gz FastDPDFNet-Linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: build/FastDPDFNet-Linux-x64.tar.gz
