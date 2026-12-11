@@ -1,12 +1,14 @@
 # FastDPDFNet microphone noise suppression
 
+> **Linux and macOS users:** Follow the setup guide on the `native-audio` branch. Each guide includes an instruction you can copy into your agent to install the plugin and configure your microphone. [Linux (PipeWire or PulseAudio)](https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/linux/README.md#agent-setup) · [macOS](https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/macos/README.md#agent-setup)
+
 Real-time speech denoising on the CPU for Windows, macOS, and Linux. The plugins share the same C++ streaming processor and FP32 model. The model runs at 16 kHz in 10 ms frames, with host-rate conversion and about 33 ms of algorithmic and plug-in buffering delay at 48 kHz.
 
 | Platform | Download | How to use it |
 | --- | --- | --- |
 | Windows x64 | [VST2 ZIP](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-VST2-x64.zip) | Load the DLL in Equalizer APO. [Português](LEIA-ME.txt) |
-| macOS 14+ (Apple Silicon and Intel) | [Universal Audio Unit ZIP](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-macOS-universal.zip) | Load the AU in your audio host and route its output to a virtual microphone such as BlackHole. [Setup and build](platform/macos/README.md) |
-| Linux x86-64 | [LV2 / LADSPA tarball](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-Linux-x64.tar.gz) | Extract and run one of the commands below. [Dependencies and build](platform/linux/README.md) |
+| macOS 14+ (Apple Silicon and Intel) | [Universal Audio Unit ZIP](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-macOS-universal.zip) | Load the AU in your audio host and route its output to a virtual microphone such as BlackHole. [Setup and build](https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/macos/README.md) |
+| Linux x86-64 | [LV2 / LADSPA tarball](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-Linux-x64.tar.gz) | Extract and run one of the commands below. [Dependencies and build](https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/linux/README.md) |
 
 ### Linux virtual microphone
 
