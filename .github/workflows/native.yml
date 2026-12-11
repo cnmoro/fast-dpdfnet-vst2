@@ -18,7 +18,7 @@ jobs:
         run: |
           AU_SDK="$RUNNER_TEMP/ausdk" ORT_SDK="$RUNNER_TEMP/onnxruntime-osx-universal2-1.22.0" bash platform/macos/build.sh build/FastDPDFNet-macOS
           bundle=build/FastDPDFNet-macOS/FastDPDFNet.component
-          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/FastDPDFNet"
+          lipo "$bundle/Contents/MacOS/FastDPDFNet" -verify_arch arm64 x86_64
           mkdir -p ~/Library/Audio/Plug-Ins/Components/
           cp -R "$bundle" ~/Library/Audio/Plug-Ins/Components/
           killall -TERM AudioComponentRegistrar || true
@@ -51,3 +51,4 @@ jobs:
         with:
           name: linux-x64
           path: build/FastDPDFNet-Linux-x64.tar.gz
+
