@@ -2,6 +2,20 @@
 
 Extract the tarball into a directory owned by your user. Keep its files together and run one of the commands below **from the extracted directory**. Leave it running during the call. Choose **FastDPDFNet Mic** (internal name `fastdpdfnet_mic`) as the microphone in the calling app. Ctrl-C stops the route.
 
+## Agent setup
+
+**Copy this instruction and paste it into your agent.**
+
+~~~text
+Install FastDPDFNet on this Linux computer and configure a working virtual microphone. Carry out the procedure at https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/linux/README.md#agent-setup, test the audio path, and tell me which input to use and how to undo the setup.
+~~~
+
+1. Work in the logged-in user's session. Record the current default input and identify the physical microphone. Check the running server with `LC_ALL=C pactl info`. Use the PipeWire route for “PulseAudio (on PipeWire …)” and the PulseAudio route for native PulseAudio. For PipeWire without pactl, use `wpctl status -n` and `pw-cli info 0`.
+2. Check architecture and dependencies. Download the Linux package from the [v1.1.0 release](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/tag/v1.1.0), verify the release asset's SHA-256 digest and extract the entire directory to a stable user-owned location. Reuse a matching installation. For incompatible binaries, follow the source build below. Install missing dependencies for the detected backend.
+3. Start the matching launcher below with the physical source name as its second argument. Use its absolute path in a user service or desktop login item to keep the route running after setup and across logins. Reuse an existing service or route and verify a stop/start cycle.
+4. Confirm `fastdpdfnet_mic` appears in the server's source list. Select **FastDPDFNet Mic** in the requested calling app, or make it the default capture source if no app was named. Keep the launcher pinned to the physical input. Check signal activity on the virtual source while the physical input has audio.
+5. Report the active backend, microphone, verification result, and exact steps to stop the service, remove its startup entry and restore the previous input. If only device discovery could be verified, say so.
+
 ## PipeWire
 
 ~~~sh

@@ -8,6 +8,17 @@ Real-time speech denoising on the CPU for Windows, macOS, and Linux. The plugins
 | macOS 14+ (Apple Silicon and Intel) | [Universal Audio Unit ZIP](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-macOS-universal.zip) | Load the AU in your audio host and route its output to a virtual microphone such as BlackHole. [Setup and build](platform/macos/README.md) |
 | Linux x86-64 | [LV2 / LADSPA tarball](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-Linux-x64.tar.gz) | Extract and run one of the commands below. [Dependencies and build](platform/linux/README.md) |
 
+## Set up your microphone with an agent
+
+**Copy this instruction and paste it into your agent** on the Mac or Linux computer where you use your microphone.
+
+~~~text
+Install and configure FastDPDFNet as my microphone on this computer. Detect my OS and follow the matching agent setup guide below. Perform the installation, audio routing and verification yourself. Keep the route running after you finish. Reuse existing installations and handle routine choices. If a system permission needs my approval, pause for that step and then continue.
+
+macOS: https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/macos/README.md#agent-setup
+Linux: https://github.com/cnmoro/fast-dpdfnet-vst2/blob/native-audio/platform/linux/README.md#agent-setup
+~~~
+
 ### Linux virtual microphone
 
 From the extracted directory, run the command for your audio server:
