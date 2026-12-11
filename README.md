@@ -20,6 +20,12 @@ From the extracted directory, run the command for your audio server:
 
 Keep the launcher open and select **FastDPDFNet Mic** in your calling app. Either command accepts a physical source name as a second argument. Ctrl-C removes the virtual microphone. The native PulseAudio route runs independently of PipeWire.
 
+### Guia rápido em português
+
+- **Linux:** extraia o pacote, entre na pasta extraída e execute o comando correspondente ao servidor de áudio, conforme mostrado acima. No Discord, Zoom ou OBS, escolha **FastDPDFNet Mic** como entrada. Para identificar o servidor, consulte a linha de nome do servidor em `pactl info`. Se aparecer “PulseAudio (on PipeWire)”, use `pipewire`; para PulseAudio nativo, use `pulseaudio`.
+- **macOS:** copie **FastDPDFNet.component** para `~/Library/Audio/Plug-Ins/Components/` e reabra o host de Audio Units. No Audio Hijack, conecte o microfone físico ao efeito **cnmoro: FastDPDFNet** e a saída do efeito ao **BlackHole 2ch**. Selecione BlackHole como entrada no aplicativo da chamada. O componente tem assinatura ad hoc e o pacote inclui os binários Intel e Apple Silicon.
+- **Windows:** siga o [guia do Equalizer APO em português](LEIA-ME.txt).
+
 ## Install in Equalizer APO
 
 1. Extract the entire FastDPDFNet folder from the ZIP into the VSTPlugins folder of your Equalizer APO installation.
@@ -34,7 +40,7 @@ VSTPlugin: Library "C:\Program Files\EqualizerAPO\VSTPlugins\FastDPDFNet\FastDPD
 
 ## Audio and performance
 
-The model operates at 16 kHz, giving a useful speech bandwidth up to about 8 kHz. The plugin handles variable host block sizes and includes streaming sample-rate conversion. It accepts integer rates from 8 to 192 kHz divisible by 25 and passes audio through at unsupported rates.
+The model operates at 16 kHz, giving a useful speech bandwidth up to about 8 kHz. The plugin handles variable host block sizes and includes streaming sample-rate conversion. It accepts integer rates from 8 to 192 kHz divisible by 25 and the Windows VST2 passes audio through at unsupported rates.
 
 | Host sample rate | Plugin delay |
 | --- | --- |
@@ -72,5 +78,3 @@ fast-dpdfnet optimize --mode bt --model dpdfnet_baseline.onnx --output-dir model
 ~~~
 
 The plugin includes KissFFT 131.1.0 and Microsoft ONNX Runtime 1.22.0. See [LICENSE](LICENSE) and [third-party licenses and notices](licenses/).
-
-

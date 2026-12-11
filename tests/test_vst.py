@@ -46,7 +46,7 @@ def run(rate, block, source):
     d(e,72,0,0,None,0); d(e,12,0,0,None,0); d(e,1,0,0,None,0)
     return delay,y,rtf
 
-for rate in (16000,44100,48000,96000):
+for rate in (16000,22050,44100,48000,96000):
     t=np.arange(round(len(x)*rate/16000))*16000/rate
     source=np.interp(t,np.arange(len(x)),x).astype(np.float32)
     ref_host=np.interp(t,np.arange(len(ref)),ref)
@@ -56,4 +56,3 @@ for rate in (16000,44100,48000,96000):
     print(f"{rate} Hz delay={lag} samples ({lag*1000/rate:.2f} ms), corr={corr:.8f}, RTF={rtf:.5f}, callback diff={np.max(abs(y-y2))}",flush=True)
     assert lag==lag2 and np.array_equal(y,y2) and np.isfinite(y).all()
     assert corr > (.9999 if rate==16000 else .95)
-

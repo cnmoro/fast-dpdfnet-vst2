@@ -23,7 +23,7 @@ VSTPlugin: Library "C:\Program Files\EqualizerAPO\VSTPlugins\FastDPDFNet\FastDPD
 Processamento
 -------------
 O efeito recebe um canal e devolve um canal. O adaptador aceita callbacks de
-tamanho variável e taxas inteiras entre 8 e 192 kHz divisíveis por 100.
+tamanho variável e taxas inteiras entre 8 e 192 kHz divisíveis por 25.
 Nas outras taxas passa o áudio original. Em 44,1 e 48 kHz o atraso interno
 é de aproximadamente 33 ms. Em 16 kHz é de 30 ms. O dispositivo e o Windows
 podem acrescentar atraso. A banda útil do modelo é de voz, até cerca de 8 kHz.
