@@ -54,6 +54,15 @@ jobs:
           LV2_PATH="$PWD/build/FastDPDFNet-Linux/lv2" lv2info 'https://github.com/cnmoro/fast-dpdfnet-vst2#denoiser'
           analyseplugin "$PWD/build/FastDPDFNet-Linux/lv2/FastDPDFNet.lv2/fastdpdfnet.so"
           tar -C build -czf build/FastDPDFNet-Linux-x64.tar.gz FastDPDFNet-Linux
+      - name: Record through the PipeWire and native PulseAudio microphones
+        timeout-minutes: 6
+        run: |
+          git clone https://github.com/suyash-singh101/fast-dpdfnet.git "$RUNNER_TEMP/ref"
+          git -C "$RUNNER_TEMP/ref" checkout 87b4d587038bf1c64cc5473da5c1af39cd970329
+          docker build -f tests/LinuxAudio.Dockerfile -t fastdpdfnet-route tests/
+          for backend in pipewire pulseaudio; do
+            docker run --rm -u 1000 -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/ref/docs/audio:/fixtures:ro" -w /repo fastdpdfnet-route dbus-run-session -- bash tests/linux_route.sh "$backend" /repo/build/FastDPDFNet-Linux /fixtures
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x64

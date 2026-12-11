@@ -1,8 +1,24 @@
-# FastDPDFNet VST2
+# FastDPDFNet microphone noise suppression
 
-An unofficial Windows x64 VST2 effect for real-time microphone noise suppression with FastDPDFNet. It processes one microphone channel using the FP32 DPDFNet model, in 10 ms frames, entirely on the CPU.
+Real-time speech denoising on the CPU for Windows, macOS, and Linux. The plugins share the same C++ streaming processor and FP32 model. The model runs at 16 kHz in 10 ms frames, with host-rate conversion and about 33 ms of algorithmic and plug-in buffering delay at 48 kHz.
 
-[Download the Windows x64 plugin (ZIP)](https://github.com/cnmoro/fast-dpdfnet-vst2/raw/refs/heads/main/dist/FastDPDFNet-VST2-x64.zip) · [Instruções em português](LEIA-ME.txt)
+| Platform | Download | How to use it |
+| --- | --- | --- |
+| Windows x64 | [VST2 ZIP](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-VST2-x64.zip) | Load the DLL in Equalizer APO. [Português](LEIA-ME.txt) |
+| macOS 14+ (Apple Silicon and Intel) | [Universal Audio Unit ZIP](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-macOS-universal.zip) | Load the AU in your audio host and route its output to a virtual microphone such as BlackHole. [Setup and build](platform/macos/README.md) |
+| Linux x86-64 | [LV2 / LADSPA tarball](https://github.com/cnmoro/fast-dpdfnet-vst2/releases/download/v1.1.0/FastDPDFNet-Linux-x64.tar.gz) | Extract and run one of the commands below. [Dependencies and build](platform/linux/README.md) |
+
+### Linux virtual microphone
+
+From the extracted directory, run the command for your audio server:
+
+~~~sh
+./fastdpdfnet-mic pipewire
+# Native PulseAudio
+./fastdpdfnet-mic pulseaudio
+~~~
+
+Keep the launcher open and select **FastDPDFNet Mic** in your calling app. Either command accepts a physical source name as a second argument. Ctrl-C removes the virtual microphone. The native PulseAudio route runs independently of PipeWire.
 
 ## Install in Equalizer APO
 
@@ -18,7 +34,7 @@ VSTPlugin: Library "C:\Program Files\EqualizerAPO\VSTPlugins\FastDPDFNet\FastDPD
 
 ## Audio and performance
 
-The model operates at 16 kHz, giving a useful speech bandwidth up to about 8 kHz. The plugin handles variable host block sizes and includes streaming sample-rate conversion. It accepts integer rates from 8 to 192 kHz divisible by 100 and passes audio through at unsupported rates.
+The model operates at 16 kHz, giving a useful speech bandwidth up to about 8 kHz. The plugin handles variable host block sizes and includes streaming sample-rate conversion. It accepts integer rates from 8 to 192 kHz divisible by 25 and passes audio through at unsupported rates.
 
 | Host sample rate | Plugin delay |
 | --- | --- |
@@ -28,7 +44,7 @@ The model operates at 16 kHz, giving a useful speech bandwidth up to about 8 kHz
 
 In an offline VST host test on a Ryzen 9 9950X3D, a single 48 kHz stream ran at RTF 0.029 (about 34× real time). The aligned output had a correlation of 0.99916 with the reference speech sample, and 128- and 479-sample host blocks produced identical output. Audio driver and device buffering add to the plugin delay. Live capture in Equalizer APO has yet to be verified.
 
-## Build and test
+## Windows build and test
 
 Use an x64 Visual Studio 2022 Developer Command Prompt with the C++ toolchain. Extract the [ONNX Runtime 1.22.0 Windows x64 SDK](https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-win-x64-1.22.0.zip) and run from the repository root:
 
@@ -56,3 +72,5 @@ fast-dpdfnet optimize --mode bt --model dpdfnet_baseline.onnx --output-dir model
 ~~~
 
 The plugin includes KissFFT 131.1.0 and Microsoft ONNX Runtime 1.22.0. See [LICENSE](LICENSE) and [third-party licenses and notices](licenses/).
+
+
