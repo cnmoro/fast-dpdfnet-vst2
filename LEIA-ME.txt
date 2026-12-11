@@ -1,0 +1,50 @@
+FastDPDFNet para Equalizer APO
+=============================
+
+Efeito VST2 mono, Windows x64. Supressão de ruído em voz por DPDFNet FP32,
+com processamento interno a 16 kHz e quadros de 10 ms. Sem controles.
+
+Como carregar
+-------------
+1. Extraia a pasta FastDPDFNet inteira para
+   C:\Program Files\EqualizerAPO\VSTPlugins\FastDPDFNet
+2. No Configuration Editor, selecione o microfone como dispositivo de captura.
+   Adicione Plugins > VST plugin e abra FastDPDFNet.dll. O arquivo
+   FastDPDFNetRuntime.dll e o modelo .onnx devem ficar ao lado do plugin.
+3. Salve a configuração e faça uma gravação curta. Para ouvir o efeito
+   isoladamente, desligue outro supressor que já esteja na mesma cadeia.
+   Se o microfone ainda não estiver habilitado no APO, selecione-o na aba
+   de captura do Device Selector e siga a orientação de reinício do aplicativo.
+
+O arquivo de configuração do APO aceita a linha abaixo, dentro da seleção
+do dispositivo de captura:
+VSTPlugin: Library "C:\Program Files\EqualizerAPO\VSTPlugins\FastDPDFNet\FastDPDFNet.dll"
+
+Processamento
+-------------
+O efeito recebe um canal e devolve um canal. O adaptador aceita callbacks de
+tamanho variável e taxas inteiras entre 8 e 192 kHz divisíveis por 100.
+Nas outras taxas passa o áudio original. Em 44,1 e 48 kHz o atraso interno
+é de aproximadamente 33 ms. Em 16 kHz é de 30 ms. O dispositivo e o Windows
+podem acrescentar atraso. A banda útil do modelo é de voz, até cerca de 8 kHz.
+
+Verificação
+-----------
+A DLL foi exercitada via VSTPluginMain e processReplacing com um WAV de fala
+ruidosa do projeto. Em 48 kHz, a correlação com a referência FP32 alinhada
+foi de 0,99916 e blocos de host de 128 e 479 amostras deram saídas idênticas.
+O teste foi feito no Ryzen 9 9950X3D fora da cadeia de captura ao vivo.
+
+Código e atribuição
+-------------------
+O diretório src contém o adaptador VST2, o processamento nativo da STFT,
+as transformações de entrada e saída, o estado recorrente e o reamostrador.
+A implementação de streaming foi adaptada de fast-dpdfnet, revisão
+87b4d587038bf1c64cc5473da5c1af39cd970329. Modelo DPDFNet da Ceva,
+checkpoint dpdfnet_baseline.onnx da distribuição do sherpa-onnx, convertido
+com o exportador FP32 do fast-dpdfnet. Licenças e créditos em licenses.
+FFT fornecida por KissFFT 131.1.0. ONNX Runtime CPU x64 1.22.0.
+
+Para recompilar no Developer Command Prompt x64 do Visual Studio 2022,
+execute src\build.cmd passando o caminho completo da distribuição
+onnxruntime-win-x64-1.22.0. Mantenha o modelo e o runtime junto à DLL gerada.
